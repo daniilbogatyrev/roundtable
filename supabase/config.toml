@@ -1,0 +1,14 @@
+# Lokale Entwicklung: `npx supabase start` (benötigt Docker)
+project_id = "roundtable"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enable_signup = true
+enable_anonymous_sign_ins = true
+site_url = "http://localhost:3000"

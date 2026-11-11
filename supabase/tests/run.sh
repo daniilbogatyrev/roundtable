@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Führt Migration + Engine-Tests gegen ein Wegwerf-Postgres in Docker aus.
+set -euo pipefail
+cd "$(dirname "$0")"
+NAME=roundtable-test-$$
+docker run -d --rm --name "$NAME" -e POSTGRES_PASSWORD=pw postgres:16-alpine >/dev/null
+trap 'docker stop "$NAME" >/dev/null' EXIT
+until docker exec "$NAME" pg_isready -U postgres >/dev/null 2>&1; do sleep 0.5; done
+sleep 1
+psql() { docker exec -i "$NAME" psql -U postgres -v ON_ERROR_STOP=1 -q "$@"; }
+psql < stub_auth.sql
+psql < ../migrations/20261111000000_init.sql
+psql < engine_test.sql
