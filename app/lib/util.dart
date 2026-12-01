@@ -15,3 +15,28 @@ List<T> seededShuffle<T>(List<T> items, String seed) {
   final rng = Random(seed.hashCode);
   return [...items]..shuffle(rng);
 }
+
+/// Römische Zahl für Runden-Abzeichen (1 → I, 4 → IV, 2024 → MMXXIV).
+String romanNumeral(int n) {
+  if (n <= 0) return '$n';
+  const values = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+  const symbols = ['M', 'CM', 'D', 'CD', 'C', 'XC', 'L', 'XL', 'X', 'IX', 'V', 'IV', 'I'];
+  final sb = StringBuffer();
+  for (var i = 0; i < values.length; i++) {
+    while (n >= values[i]) {
+      sb.write(symbols[i]);
+      n -= values[i];
+    }
+  }
+  return sb.toString();
+}
+
+/// Prüft einen Nutzernamen wie der Server (3–20 Zeichen: a–z, 0–9, _). Gibt eine
+/// Fehlermeldung zurück oder null, wenn der Name gültig ist.
+String? validateUsername(String raw) {
+  final u = raw.trim().toLowerCase();
+  if (u.length < 3) return 'At least 3 characters';
+  if (u.length > 20) return 'At most 20 characters';
+  if (!RegExp(r'^[a-z0-9_]+$').hasMatch(u)) return 'Only letters, numbers and _';
+  return null;
+}

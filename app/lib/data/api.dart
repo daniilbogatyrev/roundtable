@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 SupabaseClient get sb => Supabase.instance.client;
@@ -5,8 +6,66 @@ String get myId => sb.auth.currentUser!.id;
 
 /// Dünne Schicht über den RPC-Funktionen des Backends. Alle Spielregeln liegen serverseitig.
 class Api {
-  static Future<void> signInAnonymously(String name) =>
-      sb.auth.signInAnonymously(data: {'display_name': name.trim()});
+  // ---------------------------------------------------------------- Konto
+
+  /// Wohin Bestätigungs- und Passwort-Mails zurückspringen: im Web die eigene Seite,
+  /// in der App der Deep Link aus dem AndroidManifest.
+  static String get _authRedirect => kIsWeb ? Uri.base.origin : 'org.roundtable.roundtable://login-callback';
+
+  /// Registriert ein Konto. Liefert true, wenn sofort eine Sitzung besteht, false, wenn die
+  /// E-Mail erst bestätigt werden muss.
+  static Future<bool> signUp({required String username, required String email, required String password}) async {
+    final r = await sb.auth.signUp(
+      email: email.trim(),
+      password: password,
+      data: {'username': username.trim().toLowerCase()},
+      emailRedirectTo: _authRedirect,
+    );
+    return r.session != null;
+  }
+
+  static Future<void> signIn(String email, String password) =>
+      sb.auth.signInWithPassword(email: email.trim(), password: password);
+
+  static Future<void> resendConfirmation(String email) =>
+      sb.auth.resend(type: OtpType.signup, email: email.trim(), emailRedirectTo: _authRedirect);
+
+  static Future<void> resetPassword(String email) =>
+      sb.auth.resetPasswordForEmail(email.trim(), redirectTo: _authRedirect);
+
+  static Future<void> setPassword(String password) => sb.auth.updateUser(UserAttributes(password: password));
+
+  static Future<bool> usernameAvailable(String username) async =>
+      (await sb.rpc('username_available', params: {'p_username': username})) as bool;
+
+  static Future<Map<String, dynamic>?> myProfile() async {
+    final rows = await sb.from('profiles').select('username, display_name').eq('id', myId).limit(1);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  static Future<void> updateDisplayName(String name) => sb.rpc('update_display_name', params: {'p_name': name});
+
+  /// Löscht das Konto endgültig und meldet ab.
+  static Future<void> deleteAccount() async {
+    await sb.rpc('delete_my_account');
+    await sb.auth.signOut();
+  }
+
+  // ---------------------------------------------------------------- Matchmaking
+
+  static Future<void> enqueue() => sb.rpc('enqueue');
+  static Future<void> leaveQueue() => sb.rpc('leave_queue');
+
+  /// Herzschlag in der Warteschlange: {queued, waiting, matched_branch_id}.
+  static Future<Map<String, dynamic>> queuePing() async =>
+      Map<String, dynamic>.from(await sb.rpc('queue_ping') as Map);
+
+  static Future<String?> randomQuestion() async => await sb.rpc('random_question') as String?;
+
+  static Future<List<String>> memberIds(String branch) async =>
+      [for (final r in await sb.from('branch_members').select('user_id').eq('branch_id', branch)) r['user_id'] as String];
+
+  // ---------------------------------------------------------------- Tables
 
   /// Erstellt einen Table und gibt die ID des Haupt-Branches zurück.
   static Future<String> createTable({
@@ -48,6 +107,10 @@ class Api {
   static Future<String> advance(String branch) async =>
       (await sb.rpc('advance_branch', params: {'p_branch': branch})) as String;
 
+  /// Alle sichtbaren Blöcke eines Tables (über alle Branches) für die Baumansicht.
+  static Future<List<Map<String, dynamic>>> tableTree(String table) async =>
+      List<Map<String, dynamic>>.from(await sb.rpc('get_table_tree', params: {'p_table': table}) as List);
+
   static Future<List<Map<String, dynamic>>> chain(String branch) async =>
       List<Map<String, dynamic>>.from(await sb.rpc('get_chain', params: {'p_branch': branch}) as List);
 
@@ -55,13 +118,31 @@ class Api {
   static Future<List<Map<String, dynamic>>> myBranches() async => List<Map<String, dynamic>>.from(
         await sb
             .from('branch_members')
-            .select('branch_id, branches(id, phase, round, origin_block_id, tables(title, join_code))')
+            .select('branch_id, branches(id, phase, round, origin_block_id, tables(id, title, join_code))')
             .eq('user_id', myId),
       );
 
-  static Future<List<Map<String, dynamic>>> publicTables() async => List<Map<String, dynamic>>.from(
-        await sb.from('tables').select('title, join_code, min_players').eq('is_public', true).order('created_at'),
-      );
+  /// Öffentliche Tables samt Phase ihres Haupt-Branches (für PLAY und die Arena-Liste).
+  static Future<List<Map<String, dynamic>>> openArenas() async {
+    final rows = await sb
+        .from('tables')
+        .select('id, title, join_code, min_players, created_at, branches(phase, round, origin_block_id)')
+        .eq('is_public', true)
+        .order('created_at', ascending: false)
+        .limit(50);
+    return [
+      for (final r in rows)
+        {
+          ...r,
+          'main': (r['branches'] as List).cast<Map<String, dynamic>>().where((b) => b['origin_block_id'] == null).firstOrNull,
+        }
+    ];
+  }
+
+  static Future<String?> myName() async {
+    final p = await myProfile();
+    return p == null ? null : (p['display_name'] as String?) ?? (p['username'] as String?);
+  }
 
   static Future<Map<String, dynamic>> table(String id) async =>
       Map<String, dynamic>.from(await sb.from('tables').select().eq('id', id).single());

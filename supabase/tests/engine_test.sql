@@ -121,4 +121,40 @@ do $$ begin
   raise exception 'ASSERT FAILED: banned user must not rejoin';
 exception when others then if sqlerrm like 'ASSERT%' then raise; end if; end $$;
 
+-- 9. Baumansicht: get_table_tree -------------------------------------------------------------
+set role authenticated;
+-- u2 ist dem Fork gefolgt und kein Mitglied des Haupt-Branches mehr, sieht aber dessen Geschichte.
+select pg_temp.as_user(2);
+select pg_temp.assert((select count(*) from get_table_tree((select table_id from branches limit 1))
+                        where body in ('Soul and body are one', 'Occasionalism', 'Second block')) = 3,
+                      'forked user sees dropped blocks of main branch');
+select pg_temp.assert((select count(*) from blocks where body = 'Occasionalism') = 0,
+                      'plain RLS still hides them');
+select pg_temp.assert(not exists (select 1 from get_table_tree((select table_id from branches limit 1))
+                                   where body = 'None of these'), 'none blocks are omitted');
+select pg_temp.assert((select display_name from get_table_tree((select table_id from branches limit 1))
+                        where body = 'Pineal gland') = 'U2', 'author names included');
+reset role;
+
+-- Privater Table: Nicht-Mitglieder bekommen nichts; laufende Vorschläge bleiben verborgen.
+select pg_temp.as_user(1);
+insert into ctx select 'pcode', (create_table('Free will', '', 300, 600, 60, 2, false)).join_code;
+insert into ctx select 'ptable', id::text from tables where join_code = (select v from ctx where k='pcode');
+select pg_temp.as_user(2); insert into ctx select 'pbranch', join_table((select v from ctx where k='pcode'))::text;
+select pg_temp.as_user(3); select join_table((select v from ctx where k='pcode'));
+select pg_temp.as_user(1); select submit_block((select v from ctx where k='pbranch')::uuid, 'Compatibilism');
+set role authenticated;
+select pg_temp.as_user(2);
+select pg_temp.assert((select count(*) from get_table_tree((select v from ctx where k='ptable')::uuid)) = 0,
+                      'proposals hidden during suggesting');
+select pg_temp.as_user(1);
+select pg_temp.assert((select count(*) from get_table_tree((select v from ctx where k='ptable')::uuid)) = 1,
+                      'own proposal visible');
+select pg_temp.as_user(5);
+do $$ begin
+  perform get_table_tree((select v from ctx where k='ptable')::uuid);
+  raise exception 'ASSERT FAILED: non-member must not read private tree';
+exception when others then if sqlerrm like 'ASSERT%' then raise; end if; end $$;
+reset role;
+
 \echo ALL TESTS PASSED

@@ -9,5 +9,6 @@ until docker exec "$NAME" pg_isready -U postgres >/dev/null 2>&1; do sleep 0.5; 
 sleep 1
 psql() { docker exec -i "$NAME" psql -U postgres -v ON_ERROR_STOP=1 -q "$@"; }
 psql < stub_auth.sql
-psql < ../migrations/20261111000000_init.sql
+for f in ../migrations/*.sql; do psql < "$f"; done
 psql < engine_test.sql
+psql < matchmaking_test.sql

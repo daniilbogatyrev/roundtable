@@ -10,5 +10,27 @@ major_version = 15
 
 [auth]
 enable_signup = true
-enable_anonymous_sign_ins = true
-site_url = "http://localhost:3000"
+enable_anonymous_sign_ins = false
+minimum_password_length = 8
+# Lokal: Web-App auf Port 3210. In der Cloud werden Site-URL und Redirects im Dashboard gesetzt.
+site_url = "http://localhost:3210"
+additional_redirect_urls = [
+  "http://localhost:3210",
+  "http://127.0.0.1:3210",
+  "org.roundtable.roundtable://login-callback",
+]
+
+[auth.email]
+enabled = true
+enable_confirmations = true
+
+# Cloud-Projekt (supabase.com). `npx supabase config push` überträgt diese Werte.
+[remotes.production]
+project_id = "coqtegjmhinrvedcsije"
+
+[remotes.production.auth]
+site_url = "https://roundtable.daniil-bogatyrev.workers.dev"
+additional_redirect_urls = [
+  "https://roundtable.daniil-bogatyrev.workers.dev",
+  "org.roundtable.roundtable://login-callback",
+]
