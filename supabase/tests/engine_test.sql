@@ -11,7 +11,7 @@ begin if not coalesce(cond, false) then raise exception 'ASSERT FAILED: %', msg;
 
 -- fünf Nutzer
 insert into auth.users (id, raw_user_meta_data)
-select ('00000000-0000-0000-0000-00000000000' || n)::uuid, jsonb_build_object('display_name', 'U' || n)
+select ('00000000-0000-0000-0000-00000000000' || n)::uuid, jsonb_build_object('display_name', 'U' || n, 'terms_accepted', true)
 from generate_series(1, 5) n;
 
 -- Hilfstabelle zum Merken von IDs

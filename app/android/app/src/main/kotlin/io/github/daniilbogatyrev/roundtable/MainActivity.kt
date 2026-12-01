@@ -1,4 +1,4 @@
-package org.roundtable.roundtable
+package io.github.daniilbogatyrev.roundtable
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -53,7 +53,10 @@ class _VoteViewState extends State<VoteView> {
   @override
   Widget build(BuildContext context) {
     final round = widget.branch['round'] as int;
-    final raw = (widget.blocks ?? []).where((b) => b['round'] == round && b['status'] == 'proposed').toList();
+    final raw = (widget.blocks ?? [])
+        .where((b) => b['round'] == round && b['status'] == 'proposed' && b['blocked'] != true)
+        .where((b) => !Api.blockedIds.contains(b['author_id']))
+        .toList();
     return Column(children: [
       PhaseHeader(
         round: round,
@@ -84,6 +87,7 @@ class _VoteViewState extends State<VoteView> {
                 block: cards[i],
                 selected: _myVote == cards[i]['id'],
                 onVote: () => _vote(cards[i]['id'] as String),
+                onBlocked: () => setState(() {}),
               ),
             ),
           ),
@@ -118,8 +122,9 @@ class _VoteViewState extends State<VoteView> {
 }
 
 class _VoteCard extends StatelessWidget {
-  const _VoteCard({required this.block, required this.selected, required this.onVote});
+  const _VoteCard({required this.block, required this.selected, required this.onVote, required this.onBlocked});
   final Json block;
+  final VoidCallback onBlocked;
   final bool selected;
   final VoidCallback onVote;
 
@@ -161,10 +166,11 @@ class _VoteCard extends StatelessWidget {
         const SizedBox(height: 12),
         Row(children: [
           if (!none && !isMine)
-            IconButton(
-              tooltip: 'Report',
-              icon: Icon(Icons.flag_outlined, color: textColor.withValues(alpha: 0.5)),
-              onPressed: () => reportBlockDialog(context, block['id'] as String),
+            ContentActionsButton(
+              blockId: block['id'] as String,
+              color: textColor.withValues(alpha: 0.5),
+              size: 22,
+              onBlocked: onBlocked,
             ),
           const Spacer(),
           if (isMine)

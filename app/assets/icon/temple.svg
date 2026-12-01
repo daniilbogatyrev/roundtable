@@ -1,0 +1,24 @@
+<!-- Roundtable-Emblem: goldener Tempel. Quelle für alle App-Icons (flutter_launcher_icons). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD978"/><stop offset=".55" stop-color="#E2B84B"/><stop offset="1" stop-color="#B8892B"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#gold)">
+    <!-- Giebel -->
+    <path d="M512 214 L812 384 L212 384 Z"/>
+    <!-- Gebälk -->
+    <rect x="232" y="404" width="560" height="44" rx="8"/>
+    <!-- Säulen -->
+    <rect x="270" y="470" width="64" height="250" rx="10"/>
+    <rect x="389" y="470" width="64" height="250" rx="10"/>
+    <rect x="571" y="470" width="64" height="250" rx="10"/>
+    <rect x="690" y="470" width="64" height="250" rx="10"/>
+    <!-- Stufen -->
+    <rect x="232" y="742" width="560" height="40" rx="8"/>
+    <rect x="196" y="800" width="632" height="40" rx="8"/>
+  </g>
+  <!-- Rundes Fenster im Giebel: der "runde Tisch" -->
+  <circle cx="512" cy="322" r="34" fill="#0E1630"/>
+</svg>

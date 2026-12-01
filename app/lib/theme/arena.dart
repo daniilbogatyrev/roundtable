@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Farbwelt der "Arena": nächtliche Ägäis, Marmor und Gold.
 class ArenaColors {
@@ -33,14 +32,14 @@ class ArenaColors {
 
 class ArenaText {
   static TextStyle heading({double size = 20, Color color = ArenaColors.marble, FontWeight weight = FontWeight.w700}) =>
-      GoogleFonts.cinzel(fontSize: size, fontWeight: weight, color: color, letterSpacing: 1.1, height: 1.2);
+      TextStyle(fontFamily: 'Cinzel', fontSize: size, fontWeight: weight, color: color, letterSpacing: 1.1, height: 1.2);
 
   /// Kleine, weit gesperrte Versal-Beschriftung ("THE QUESTION", "ROUND IV").
   static TextStyle label({double size = 11, Color color = ArenaColors.gold}) =>
-      GoogleFonts.cinzel(fontSize: size, fontWeight: FontWeight.w700, color: color, letterSpacing: 2.4);
+      TextStyle(fontFamily: 'Cinzel', fontSize: size, fontWeight: FontWeight.w700, color: color, letterSpacing: 2.4);
 
   static TextStyle body({double size = 14, Color color = ArenaColors.ink, FontWeight weight = FontWeight.w400}) =>
-      GoogleFonts.inter(fontSize: size, color: color, height: 1.4, fontWeight: weight);
+      TextStyle(fontFamily: 'Inter', fontSize: size, color: color, height: 1.4, fontWeight: weight);
 }
 
 ThemeData arenaTheme() {
@@ -62,7 +61,8 @@ ThemeData arenaTheme() {
   return base.copyWith(
     colorScheme: scheme,
     scaffoldBackgroundColor: ArenaColors.night,
-    textTheme: GoogleFonts.interTextTheme(base.textTheme).apply(
+    textTheme: base.textTheme.apply(
+      fontFamily: 'Inter',
       bodyColor: ArenaColors.marble,
       displayColor: ArenaColors.marble,
     ),

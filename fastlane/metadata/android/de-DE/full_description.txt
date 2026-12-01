@@ -1,0 +1,12 @@
+<p><b>Viele Stimmen. Ein Gedankengang.</b></p>
+<p>Roundtable macht aus Diskussion ein Spiel. Drück PLAY und du landest mit 3 bis 6 anderen an einem Table mit einer philosophischen Frage. Statt eines endlosen Feeds wächst das Gespräch Schritt für Schritt:</p>
+<ul>
+<li><b>Vorschlagen:</b> Alle schreiben einen nächsten Schritt. Die Vorschläge bleiben bis zur Abstimmung versiegelt.</li>
+<li><b>Abstimmen:</b> Lies jeden Vorschlag und wähle einen. Stimmen sind geheim.</li>
+<li><b>Bauen:</b> Der Gewinner wird zum nächsten Block einer gemeinsamen Kette, der „Ground Truth“.</li>
+<li><b>Forken:</b> Glauben zwei oder mehr an eine unterlegene Idee, können sie ihr in einen eigenen Strang folgen.</li>
+</ul>
+<p>Danach siehst du die ganze Diskussion als Baum: die Frage links, der goldene Stamm der gemeinsamen Schritte, Forks und nicht gewählte Ideen als Äste.</p>
+<p>Eröffne eigene Tables mit Code für Freunde, Kurse oder Lesekreise.</p>
+<p><b>Respektvoll gebaut:</b> Vorschläge melden, Spieler blockieren, Moderation entfernt Missbrauch. Keine Werbung, kein Tracking, kein Feed.</p>
+<p>Roundtable ist freie Open-Source-Software (AGPL-3.0).</p>

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../theme/arena.dart';
 import '../widgets/arena_widgets.dart';
+import 'moderation_screen.dart';
+import 'session_gate.dart' show LegalLinks;
 
 /// Eigenes Profil: Anzeigename ändern, abmelden, Konto löschen.
 class ProfileScreen extends StatefulWidget {
@@ -16,6 +18,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _name = TextEditingController();
   String? _username;
   bool _saving = false;
+  bool _isAdmin = false;
+  List<({String id, String name})> _blocked = const [];
 
   @override
   void initState() {
@@ -25,8 +29,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() {
         _username = p['username'] as String?;
         _name.text = (p['display_name'] as String?) ?? '';
+        _isAdmin = p['is_admin'] == true;
       });
     });
+    _loadBlocked();
+  }
+
+  Future<void> _loadBlocked() async {
+    final list = await Api.blockedUsers();
+    if (mounted) setState(() => _blocked = list);
+  }
+
+  Future<void> _unblock(String id) async {
+    await Api.unblockUser(id);
+    await _loadBlocked();
   }
 
   void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -119,6 +135,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 12),
                 Center(child: GoldButton(label: 'SAVE', busy: _saving, onPressed: _save)),
+                if (_blocked.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  Text('BLOCKED PLAYERS', style: ArenaText.label(size: 11)),
+                  const SizedBox(height: 8),
+                  for (final b in _blocked)
+                    Row(children: [
+                      Expanded(
+                        child: Text(b.name, style: ArenaText.body(size: 14, color: ArenaColors.marble)),
+                      ),
+                      TextButton(onPressed: () => _unblock(b.id), child: const Text('UNBLOCK')),
+                    ]),
+                ],
+                if (_isAdmin) ...[
+                  const SizedBox(height: 24),
+                  Center(
+                    child: ArenaPill(
+                      label: 'MODERATION',
+                      icon: Icons.shield_outlined,
+                      onPressed: () => Navigator.push(
+                          context, MaterialPageRoute<void>(builder: (_) => const ModerationScreen())),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 40),
                 Center(child: ArenaPill(label: 'SIGN OUT', icon: Icons.logout, onPressed: _signOut)),
                 const SizedBox(height: 16),
@@ -130,6 +169,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onPressed: _username == null ? null : _delete,
                   ),
                 ),
+                const SizedBox(height: 32),
+                const LegalLinks(),
               ]),
             ),
           ),

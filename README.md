@@ -5,8 +5,6 @@ Strukturierte Gruppendiskussion mit Konsens statt Polarisierung. Spieler drücke
 Vorschlag ein, dann wird abgestimmt; der Gewinner wird als **Block** an die Kette gehängt. Unterlegene Ideen können
 von mindestens zwei Personen **geforkt** werden (wie Branches in Git). Eigene Tables mit Code gibt es weiterhin.
 
-Hintergrund: `Talk_v2.txt`, `Dror_Docs/`, `Docs/`.
-
 ## Aufbau
 
 - `supabase/migrations` – Schema, Row-Level-Security, Phasen-Engine, Konten, Matchmaking (alle Regeln serverseitig)
@@ -77,31 +75,76 @@ niemand etwas vor, endet der Table.
 
 ### Web (Cloudflare Workers, statische Assets)
 
-Live: https://roundtable.daniil-bogatyrev.workers.dev
+Live: https://roundtable.daniil-bogatyrev.workers.dev (inkl. Rechtstexte unter `/legal/`)
 
 ```sh
 cd app
-flutter build web --release --pwa-strategy=none --dart-define-from-file=config.prod.json
+flutter build web --release --pwa-strategy=none --no-web-resources-cdn
 npx wrangler deploy                   # liest app/wrangler.jsonc (Ordner build/web, SPA-Routing)
 ```
 
-`--pwa-strategy=none` ist wichtig: Sonst cacht ein Service Worker die alte Version und Tester sehen Updates nicht.
-`app/config.prod.json` (nicht im Repo) enthält URL und Publishable Key des Cloud-Projekts.
+- `--pwa-strategy=none`: sonst cacht ein Service Worker alte Versionen.
+- `--no-web-resources-cdn` + `web/flutter_bootstrap.js`: keine Anfragen an Google-Server (DSGVO).
+- Ohne `--dart-define-from-file` baut die App gegen das Cloud-Projekt (Standardwerte in `lib/config.dart`).
 
 ### Android
 
-Gradle läuft nicht mit JDK 25+. Flutter ignoriert dabei `JAVA_HOME`, daher einmalig das JDK 17 setzen:
+Einmalig: `flutter config --jdk-dir ~/.local/share/mise/installs/java/17.0.2` (Gradle läuft nicht mit JDK 25+).
 
 ```sh
-flutter config --jdk-dir ~/.local/share/mise/installs/java/17.0.2
-flutter build apk --release --dart-define-from-file=config.prod.json
+flutter build appbundle --release     # für Google Play
+flutter build apk --release           # für Tester / GitHub-Release
 ```
 
-Die APK (`build/app/outputs/flutter-apk/app-release.apk`) ist mit dem Debug-Schlüssel signiert – reicht für Tester,
-nicht für den Play Store.
+Signiert wird mit dem **Upload-Key** `~/.android-keys/roundtable/upload-keystore.jks`; Passwort und Pfad stehen in
+`app/android/key.properties` (nicht im Repo, Sicherung daneben als `key.properties.backup`).
+**Beides sicher sichern** (Passwortmanager). Bei Verlust kann der Upload-Key über die Play Console ersetzt werden
+(Play App Signing), es dauert aber. Ohne `key.properties` wird mit dem Debug-Schlüssel gebaut (so baut F-Droid).
 
-### Stores
+### iOS
 
-- **F-Droid:** nur Open-Source-Abhängigkeiten, keine Google-Dienste. Vor dem Release `fdroid scanner` laufen lassen.
-- **App Store / Play Store:** Meldefunktion (`report_block`), Entfernen von Nutzern (`kick_member`) und
-  Konto-Löschung (`delete_my_account`) sind eingebaut. Noch nötig: Nutzungsbedingungen, Datenschutzerklärung.
+Ohne Mac über Codemagic (`codemagic.yaml`): Repo verbinden, App-Store-Connect-API-Schlüssel als Integration
+"Roundtable ASC" anlegen, Bundle-ID `io.github.daniilbogatyrev.roundtable` im Apple-Developer-Konto registrieren.
+Jeder Tag `v*` baut und lädt nach TestFlight.
+
+## Neue Version veröffentlichen
+
+1. `app/pubspec.yaml`: `version: 1.0.1+2` (Build-Nummer immer erhöhen) und `appBuild` in `app/lib/config.dart`
+   auf dieselbe Nummer setzen (ein Test prüft das).
+2. Änderungstext: `fastlane/metadata/android/{en-US,de-DE}/changelogs/<Build-Nummer>.txt`.
+3. Commit, `git tag v1.0.1`, `git push --tags`. Die Release-Action spielt erst die Migrationen ein, dann Web und
+   Android (Play-Testkanal "internal", APK am GitHub-Release); Codemagic baut iOS; F-Droid findet den Tag selbst.
+4. **Migrationen nur additiv** (neue Spalten/Funktionen, nichts umbenennen oder löschen): alte App-Versionen bleiben
+   wochenlang im Umlauf. Ist ein Bruch unvermeidbar, `app_settings.min_build` erhöhen – ältere Apps zeigen dann
+   "Bitte aktualisieren".
+
+Secrets der Release-Action (GitHub → Settings → Secrets → Actions): `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`,
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload-keystore.jks`),
+`ANDROID_KEYSTORE_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON`. Die erste Play-Version muss einmal von Hand in der
+Play Console hochgeladen werden, danach übernimmt die Action.
+
+## Moderation
+
+- Melden und Blockieren gibt es an jedem Vorschlag (Fahnen-Symbol). Blockierte Spieler werden ausgeblendet und nie
+  mit dem Blockierenden an einen Table gelost.
+- Moderator werden: `update profiles set is_admin = true where username = '<name>';` (SQL-Editor im Dashboard).
+  Dann erscheint im Profil **Moderation**: Beiträge entfernen, Autoren sperren, Meldungen verwerfen.
+  Entfernte Originaltexte stehen in `moderation_log`.
+- Wortfilter: Wörter in die Tabelle `blocked_words` eintragen (klein geschrieben); gilt für Vorschläge und Fragen.
+- Store-Vorgabe: Meldungen zeitnah (innerhalb von 24 h) bearbeiten.
+
+## Stores
+
+- **Google Play** (25 $ einmalig): neue private Konten brauchen einen geschlossenen Test mit mindestens 12 Testern
+  über 14 Tage, bevor die Produktion freigeschaltet wird. Store-Texte und Screenshots: `fastlane/metadata/android/`.
+  Konto-Löschung: https://roundtable.daniil-bogatyrev.workers.dev/legal/delete-account.html
+- **App Store** (99 $/Jahr): iOS über Codemagic; Datenschutzangaben (Privacy Labels) im App Store Connect ausfüllen.
+- **F-Droid**: Repo muss öffentlich sein. Entwurf der Metadaten in `fdroid/`; als Merge Request bei
+  https://gitlab.com/fdroid/fdroiddata einreichen. Texte/Screenshots liest F-Droid aus `fastlane/metadata/android/`.
+- **Rechtstexte** (`app/web/legal/`): Entwürfe mit Platzhaltern (`[…]`), vor Veröffentlichung ausfüllen und prüfen
+  lassen.
+
+## Lizenz
+
+GNU Affero General Public License v3.0 (`LICENSE`). Schriften: Cinzel und Inter unter der SIL Open Font License
+(`app/assets/fonts/`).

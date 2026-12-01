@@ -78,7 +78,7 @@ class _TableScreenState extends State<TableScreen> {
   Future<void> _loadBlocks() async {
     try {
       final rows = await sb.from('blocks').select().eq('branch_id', widget.branchId);
-      if (mounted) setState(() => _blocks = List<Json>.from(rows));
+      if (mounted) setState(() => _blocks = Api.maskBlocked(List<Json>.from(rows)));
     } catch (e) {
       _onStreamError(e);
     }

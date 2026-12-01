@@ -17,7 +17,7 @@ site_url = "http://localhost:3210"
 additional_redirect_urls = [
   "http://localhost:3210",
   "http://127.0.0.1:3210",
-  "org.roundtable.roundtable://login-callback",
+  "io.github.daniilbogatyrev.roundtable://login-callback",
 ]
 
 [auth.email]
@@ -32,5 +32,5 @@ project_id = "coqtegjmhinrvedcsije"
 site_url = "https://roundtable.daniil-bogatyrev.workers.dev"
 additional_redirect_urls = [
   "https://roundtable.daniil-bogatyrev.workers.dev",
-  "org.roundtable.roundtable://login-callback",
+  "io.github.daniilbogatyrev.roundtable://login-callback",
 ]

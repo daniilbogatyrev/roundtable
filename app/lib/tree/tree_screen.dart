@@ -95,7 +95,7 @@ class _TreeScreenState extends State<TreeScreen> with TickerProviderStateMixin {
     try {
       final rows = await Api.tableTree(widget.tableId);
       if (!mounted) return;
-      _blocks = rows.map(TreeBlock.fromJson).toList();
+      _blocks = Api.maskBlocked(rows).map(TreeBlock.fromJson).toList();
       _error = null;
       _rebuild();
     } catch (e) {
@@ -219,7 +219,7 @@ class _TreeScreenState extends State<TreeScreen> with TickerProviderStateMixin {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => Theme(data: arenaTheme(), child: _DetailsSheet(node: n, tree: _tree!, onFold: _foldDeckOf)),
+      builder: (_) => Theme(data: arenaTheme(), child: _DetailsSheet(node: n, tree: _tree!, onFold: _foldDeckOf, onBlocked: _fetch)),
     );
   }
 
@@ -338,7 +338,8 @@ class _TreeScreenState extends State<TreeScreen> with TickerProviderStateMixin {
 
 /// Details eines Knotens im Bottom Sheet.
 class _DetailsSheet extends StatelessWidget {
-  const _DetailsSheet({required this.node, required this.tree, required this.onFold});
+  const _DetailsSheet({required this.node, required this.tree, required this.onFold, required this.onBlocked});
+  final VoidCallback onBlocked;
   final TreeNode node;
   final DiscussionTree tree;
   final void Function(TreeNode) onFold;
@@ -451,11 +452,7 @@ class _DetailsSheet extends StatelessWidget {
           const Icon(Icons.spa, size: 16, color: ArenaColors.laurel),
           const SizedBox(width: 4),
           Text('${b.votes}', style: ArenaText.body(size: 13, color: ArenaColors.laurel, weight: FontWeight.w700)),
-          IconButton(
-            tooltip: 'Report',
-            icon: Icon(Icons.flag_outlined, size: 18, color: ArenaColors.marble.withValues(alpha: 0.6)),
-            onPressed: () => reportBlockDialog(context, b.id),
-          ),
+          ContentActionsButton(blockId: b.id, color: ArenaColors.marble.withValues(alpha: 0.6), onBlocked: onBlocked),
         ]),
       ];
 }
@@ -486,12 +483,7 @@ class _MiniBlock extends StatelessWidget {
             const Icon(Icons.spa, size: 14, color: ArenaColors.laurel),
             const SizedBox(width: 3),
             Text('${block.votes}', style: ArenaText.body(size: 12, color: ArenaColors.laurel)),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: 'Report',
-              icon: Icon(Icons.flag_outlined, size: 16, color: ArenaColors.marble.withValues(alpha: 0.5)),
-              onPressed: () => reportBlockDialog(context, block.id),
-            ),
+            ContentActionsButton(blockId: block.id, size: 16, color: ArenaColors.marble.withValues(alpha: 0.5)),
           ]),
         ]),
       );

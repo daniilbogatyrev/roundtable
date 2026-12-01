@@ -64,7 +64,7 @@ async function makeBot(i) {
     email,
     password,
     email_confirm: true,
-    user_metadata: { username },
+    user_metadata: { username, terms_accepted: true },
   });
   if (error) throw error;
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });

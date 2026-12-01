@@ -1,6 +1,6 @@
 {
   // Web-App als statische Assets auf Cloudflare Workers.
-  // Bauen:   flutter build web --release --pwa-strategy=none --dart-define-from-file=config.prod.json
+  // Bauen:   flutter build web --release --pwa-strategy=none --no-web-resources-cdn
   // Deploy:  npx wrangler deploy
   "$schema": "../tools/node_modules/wrangler/config-schema.json",
   "name": "roundtable",

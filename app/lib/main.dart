@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
 import 'screens/auth_screen.dart';
-import 'screens/home_screen.dart';
+import 'screens/session_gate.dart';
 import 'screens/set_password_screen.dart';
 import 'theme/arena.dart';
 
@@ -56,7 +56,7 @@ class _RoundtableAppState extends State<RoundtableApp> {
       home: _recovering
           ? SetPasswordScreen(onDone: () => setState(() => _recovering = false))
           : signedIn
-              ? const HomeScreen()
+              ? const SessionGate()
               : const AuthScreen(),
     );
   }

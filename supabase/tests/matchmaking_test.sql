@@ -16,7 +16,7 @@ create or replace function pg_temp.age_queue() returns void language sql as
 
 -- 1. Registrierung mit Nutzernamen --------------------------------------------------------
 insert into auth.users (id, raw_user_meta_data)
-select pg_temp.uid(n), jsonb_build_object('username', 'Player_' || n)
+select pg_temp.uid(n), jsonb_build_object('username', 'Player_' || n, 'terms_accepted', true)
 from generate_series(1, 9) n;
 select pg_temp.ok((select username from profiles where id = pg_temp.uid(1)) = 'player_1', 'username stored lowercase');
 select pg_temp.ok((select display_name from profiles where id = pg_temp.uid(1)) = 'player_1', 'display name defaults to username');

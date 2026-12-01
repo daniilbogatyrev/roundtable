@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config.dart';
 import '../data/api.dart';
 import '../theme/arena.dart';
 import '../util.dart';
 import '../widgets/arena_widgets.dart';
+import 'session_gate.dart' show LegalLinks, openLink;
 
 enum _Mode { signIn, signUp, forgot, checkInbox }
 
@@ -29,6 +31,7 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _error;
   String? _info;
   bool _needsConfirmation = false;
+  bool _agreed = false;
 
   // Live-Prüfung des Nutzernamens.
   Timer? _debounce;
@@ -98,6 +101,7 @@ class _AuthScreenState extends State<AuthScreen> {
         if (_usernameFree == false) return setState(() => _error = 'That name is taken');
         if (!_email.text.contains('@')) return setState(() => _error = 'Enter a valid email');
         if (_password.text.length < 8) return setState(() => _error = 'Password needs at least 8 characters');
+        if (!_agreed) return setState(() => _error = 'Please accept the terms of use');
         await _run(() async {
           if (!await Api.usernameAvailable(_username.text)) throw Exception('That name is taken');
           final signedIn = await Api.signUp(username: _username.text, email: _email.text, password: _password.text);
@@ -257,6 +261,25 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
         ],
+        if (signUp) ...[
+          const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Checkbox(value: _agreed, onChanged: (v) => setState(() => _agreed = v ?? false)),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text('I agree to the ', style: ArenaText.body(size: 13, color: ArenaColors.marble.withValues(alpha: 0.8))),
+                  _InlineLink('Terms of Use', termsUrl),
+                  Text(' and the ', style: ArenaText.body(size: 13, color: ArenaColors.marble.withValues(alpha: 0.8))),
+                  _InlineLink('Privacy Policy', privacyUrl),
+                  Text('. No insults, hate or harassment.',
+                      style: ArenaText.body(size: 13, color: ArenaColors.marble.withValues(alpha: 0.8))),
+                ]),
+              ),
+            ),
+          ]),
+        ],
         if (_error != null) ...[
           const SizedBox(height: 12),
           Text(_error!, textAlign: TextAlign.center, style: ArenaText.body(size: 13, color: ArenaColors.terracotta)),
@@ -295,7 +318,23 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ] else
           TextButton(onPressed: () => _setMode(_Mode.signIn), child: const Text('I ALREADY HAVE AN ACCOUNT')),
+        const SizedBox(height: 8),
+        const LegalLinks(),
       ]),
     );
   }
+}
+
+class _InlineLink extends StatelessWidget {
+  const _InlineLink(this.text, this.url);
+  final String text;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: () => openLink(url),
+        child: Text(text,
+            style: ArenaText.body(size: 13, color: ArenaColors.gold, weight: FontWeight.w600)
+                .copyWith(decoration: TextDecoration.underline, decorationColor: ArenaColors.gold)),
+      );
 }

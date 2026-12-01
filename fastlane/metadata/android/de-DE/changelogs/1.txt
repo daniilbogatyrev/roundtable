@@ -1,0 +1,1 @@
+Erste Version: Spielersuche mit Fragenbank, Vorschläge und geheime Abstimmung, Forks, der Diskussionsbaum, Konten, Melden und Blockieren.

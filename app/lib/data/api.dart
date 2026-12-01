@@ -10,7 +10,7 @@ class Api {
 
   /// Wohin Bestätigungs- und Passwort-Mails zurückspringen: im Web die eigene Seite,
   /// in der App der Deep Link aus dem AndroidManifest.
-  static String get _authRedirect => kIsWeb ? Uri.base.origin : 'org.roundtable.roundtable://login-callback';
+  static String get _authRedirect => kIsWeb ? Uri.base.origin : 'io.github.daniilbogatyrev.roundtable://login-callback';
 
   /// Registriert ein Konto. Liefert true, wenn sofort eine Sitzung besteht, false, wenn die
   /// E-Mail erst bestätigt werden muss.
@@ -18,7 +18,7 @@ class Api {
     final r = await sb.auth.signUp(
       email: email.trim(),
       password: password,
-      data: {'username': username.trim().toLowerCase()},
+      data: {'username': username.trim().toLowerCase(), 'terms_accepted': true},
       emailRedirectTo: _authRedirect,
     );
     return r.session != null;
@@ -39,7 +39,11 @@ class Api {
       (await sb.rpc('username_available', params: {'p_username': username})) as bool;
 
   static Future<Map<String, dynamic>?> myProfile() async {
-    final rows = await sb.from('profiles').select('username, display_name').eq('id', myId).limit(1);
+    final rows = await sb
+        .from('profiles')
+        .select('username, display_name, is_admin, banned_at, terms_accepted_at')
+        .eq('id', myId)
+        .limit(1);
     return rows.isEmpty ? null : rows.first;
   }
 
@@ -50,6 +54,61 @@ class Api {
     await sb.rpc('delete_my_account');
     await sb.auth.signOut();
   }
+
+  static Future<void> acceptTerms() => sb.rpc('accept_terms');
+
+  /// Einstellungen, die der Server vorgibt (z. B. Mindest-Build der App).
+  static Future<Map<String, dynamic>> clientConfig() async =>
+      Map<String, dynamic>.from(await sb.rpc('client_config') as Map);
+
+  // ---------------------------------------------------------------- Blockieren
+
+  /// IDs der Spieler, die ich blockiert habe. Wird beim Start geladen; ihre Beiträge
+  /// werden in der App ausgeblendet.
+  static final Set<String> blockedIds = {};
+
+  static Future<void> loadBlocked() async {
+    final rows = await sb.from('user_blocks').select('blocked_id').eq('blocker_id', myId);
+    blockedIds
+      ..clear()
+      ..addAll(rows.map((r) => r['blocked_id'] as String));
+  }
+
+  /// Blockiert den Autor eines Beitrags, ohne dass die App wissen muss, wer es ist.
+  static Future<void> blockAuthor(String blockId) async {
+    await sb.rpc('block_author', params: {'p_block': blockId});
+    await loadBlocked();
+  }
+
+  static Future<void> unblockUser(String userId) async {
+    await sb.rpc('unblock_user', params: {'p_user': userId});
+    blockedIds.remove(userId);
+  }
+
+  /// Blockierte Spieler mit Namen (für das Profil).
+  static Future<List<({String id, String name})>> blockedUsers() async {
+    await loadBlocked();
+    final names = await Api.names(blockedIds);
+    return [for (final id in blockedIds) (id: id, name: names[id] ?? '?')];
+  }
+
+  /// Markiert Beiträge blockierter Spieler: Text ersetzt, Flag 'blocked' gesetzt.
+  static List<Map<String, dynamic>> maskBlocked(List<Map<String, dynamic>> rows) => [
+        for (final r in rows)
+          if (blockedIds.contains(r['author_id']))
+            {...r, 'body': 'Hidden: you blocked this player.', 'blocked': true}
+          else
+            r,
+      ];
+
+  // ---------------------------------------------------------------- Moderation (nur Admins)
+
+  static Future<List<Map<String, dynamic>>> moderationQueue() async =>
+      List<Map<String, dynamic>>.from(await sb.rpc('moderation_queue') as List);
+
+  /// [action]: 'remove', 'ban' oder 'dismiss'.
+  static Future<void> moderate(String blockId, String action) =>
+      sb.rpc('moderate', params: {'p_block': blockId, 'p_action': action});
 
   // ---------------------------------------------------------------- Matchmaking
 
