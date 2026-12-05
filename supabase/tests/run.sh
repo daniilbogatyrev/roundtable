@@ -13,3 +13,4 @@ for f in ../migrations/*.sql; do psql < "$f"; done
 psql < engine_test.sql
 psql < matchmaking_test.sql
 psql < moderation_test.sql
+psql < quality_test.sql

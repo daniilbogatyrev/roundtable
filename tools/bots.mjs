@@ -81,12 +81,17 @@ async function rpc(bot, fn, params) {
 
 async function findBranch(bot) {
   if (args.code) return rpc(bot, 'join_table', { p_code: String(args.code) });
+  const t0 = Date.now();
   await rpc(bot, 'enqueue');
   bot.log('queued');
   for (;;) {
     try {
       const r = await rpc(bot, 'queue_ping');
-      if (r.matched_branch_id) return r.matched_branch_id;
+      if (r.matched_branch_id) {
+        // QS-1 (Zeitverhalten): Zeit von PLAY bis "MATCH FOUND", wie sie der Spieler erlebt.
+        bot.log(`matched after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+        return r.matched_branch_id;
+      }
       if (!r.queued) await rpc(bot, 'enqueue');
     } catch (e) {
       bot.log('retrying:', e.message);
