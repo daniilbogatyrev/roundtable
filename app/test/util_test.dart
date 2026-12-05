@@ -58,4 +58,23 @@ void main() {
       }
     });
   });
+
+  group('seededShuffle', () {
+    // Feste Erwartungswerte: Hash und Zufallsgenerator sind selbst implementiert, also liefern
+    // Dart-VM (Android) und JavaScript (Web) dieselbe Reihenfolge. Mit String.hashCode und
+    // dart:math Random wäre das nicht garantiert.
+    test('FNV-1a reference values', () {
+      expect(fnv1a32(''), 0x811C9DC5);
+      expect(fnv1a32('a'), 0xE40C292C);
+      expect(fnv1a32('foobar'), 0xBF9CF968);
+    });
+    test('is a deterministic permutation', () {
+      final a = seededShuffle(List.generate(10, (i) => i), 'player-branch-1');
+      expect(a, seededShuffle(List.generate(10, (i) => i), 'player-branch-1'));
+      expect(a.toSet(), Set.of(List.generate(10, (i) => i)));
+      expect(a, isNot(List.generate(10, (i) => i)));
+      // Auf Dart-VM und mit --platform chrome (JavaScript) geprüft: dieselbe Reihenfolge.
+      expect(a, [2, 4, 3, 9, 7, 6, 0, 5, 8, 1]);
+    });
+  });
 }
