@@ -1,0 +1,1 @@
+Abstimmen ist jetzt ein Kartendeck: Wische in deiner eigenen gemischten Reihenfolge durch alle Vorschläge, dann stimme ab. Ist sonst niemand da, füllen gekennzeichnete Bots deinen Tisch nach 30 Sekunden auf, damit du immer spielen kannst.

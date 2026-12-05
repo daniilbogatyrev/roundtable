@@ -26,4 +26,4 @@ const sourceCodeUrl = 'https://github.com/daniilbogatyrev/roundtable';
 /// Build-Nummer dieser App-Version. Muss mit der Zahl nach dem "+" in pubspec.yaml
 /// übereinstimmen (ein Test prüft das). Der Server kann über app_settings.min_build
 /// ältere Versionen zum Aktualisieren auffordern.
-const appBuild = 1;
+const appBuild = 2;

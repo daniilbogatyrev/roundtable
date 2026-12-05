@@ -18,6 +18,10 @@ permissions:
 
 jobs:
   database:
+    # Erst aktiv, wenn die Secrets eingetragen sind und die Repository-Variable
+    # RELEASE_ENABLED=true gesetzt ist. Bis dahin erzeugen Tags (die F-Droid braucht) keinen
+    # fehlschlagenden Lauf; web und android hängen von diesem Job ab und werden mit übersprungen.
+    if: vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

@@ -53,10 +53,12 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            signingConfig = when {
+                keystorePropertiesFile.exists() -> signingConfigs.getByName("release")
+                // F-Droid signiert selbst und erwartet ein unsigniertes APK
+                // (siehe fdroid/io.github.daniilbogatyrev.roundtable.yml).
+                System.getenv("ROUNDTABLE_UNSIGNED") != null -> null
+                else -> signingConfigs.getByName("debug")
             }
         }
     }
