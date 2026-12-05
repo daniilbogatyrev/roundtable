@@ -10,9 +10,12 @@ sleep 1
 psql() { docker exec -i "$NAME" psql -U postgres -v ON_ERROR_STOP=1 -q "$@"; }
 psql < stub_auth.sql
 for f in ../migrations/*.sql; do psql < "$f"; done
+# Bots aus: Die übrigen Tests prüfen das Matchmaking ohne Auffüllen. bots_test.sql schaltet sie ein.
+echo "update app_settings set value = 'false' where key = 'bots_enabled';" | psql
 psql < engine_test.sql
 psql < matchmaking_test.sql
 psql < moderation_test.sql
 psql < quality_test.sql
 psql < boundary_test.sql
 psql < state_test.sql
+psql < bots_test.sql
