@@ -4,7 +4,7 @@
 # Voraussetzung: öffentliches Repo und ein Git-Tag pro Release (v1.0.0, v1.0.1, …).
 
 Categories:
-  - Games
+  - Educational Game
   - Science & Education
 License: AGPL-3.0-only
 SourceCode: https://github.com/daniilbogatyrev/roundtable
