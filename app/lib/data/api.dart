@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../util.dart';
 
 SupabaseClient get sb => Supabase.instance.client;
 String get myId => sb.auth.currentUser!.id;
@@ -18,7 +19,7 @@ class Api {
     final r = await sb.auth.signUp(
       email: email.trim(),
       password: password,
-      data: {'username': username.trim().toLowerCase(), 'terms_accepted': true},
+      data: {'username': normalizeUsername(username), 'terms_accepted': true},
       emailRedirectTo: _authRedirect,
     );
     return r.session != null;
@@ -36,7 +37,7 @@ class Api {
   static Future<void> setPassword(String password) => sb.auth.updateUser(UserAttributes(password: password));
 
   static Future<bool> usernameAvailable(String username) async =>
-      (await sb.rpc('username_available', params: {'p_username': username})) as bool;
+      (await sb.rpc('username_available', params: {'p_username': normalizeUsername(username)})) as bool;
 
   static Future<Map<String, dynamic>?> myProfile() async {
     final rows = await sb

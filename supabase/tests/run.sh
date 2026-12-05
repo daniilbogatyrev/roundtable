@@ -14,3 +14,4 @@ psql < engine_test.sql
 psql < matchmaking_test.sql
 psql < moderation_test.sql
 psql < quality_test.sql
+psql < boundary_test.sql

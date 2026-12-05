@@ -31,10 +31,15 @@ String romanNumeral(int n) {
   return sb.toString();
 }
 
+/// Bringt einen eingegebenen Nutzernamen in die Form, die an den Server geht. Dart entfernt mit
+/// trim() jeden Whitespace (Tab, Zeilenumbruch, geschütztes Leerzeichen), Postgres nur normale
+/// Leerzeichen. Deshalb schickt der Client immer den schon normalisierten Namen.
+String normalizeUsername(String raw) => raw.trim().toLowerCase();
+
 /// Prüft einen Nutzernamen wie der Server (3–20 Zeichen: a–z, 0–9, _). Gibt eine
 /// Fehlermeldung zurück oder null, wenn der Name gültig ist.
 String? validateUsername(String raw) {
-  final u = raw.trim().toLowerCase();
+  final u = normalizeUsername(raw);
   if (u.length < 3) return 'At least 3 characters';
   if (u.length > 20) return 'At most 20 characters';
   if (!RegExp(r'^[a-z0-9_]+$').hasMatch(u)) return 'Only letters, numbers and _';
